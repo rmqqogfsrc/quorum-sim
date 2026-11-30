@@ -1,0 +1,4 @@
+/quorum-sim
+*.test
+*.out
+coverage.*
