@@ -19,22 +19,29 @@ Or from a checkout: `go build ./...`.
 
 ## Usage
 
-Five nodes, isolate nodes 0 and 1, let the partition heal at tick 40:
+Five nodes, isolate nodes 0 and 1 from tick 10 to tick 40:
 
 ```
-quorum-sim -nodes 5 -seed 7 -ticks 80 -partition 0,1 -heal 40
+quorum-sim -nodes 5 -seed 7 -ticks 80 -schedule "10-40:0,1"
 ```
 
 ```
-tick 12: node 3 leader in term 1
+tick 10: partition [0 1]
+tick 11: node 3 leader in term 1
 tick 40: partition healed
-tick 51: node 1 leader in term 5
+tick 42: node 1 leader in term 4
 ok: 2 terms, one leader each
 ```
 
 Flags: `-nodes` (cluster size), `-seed` (replay the same run), `-ticks`,
-`-partition` (comma-separated IDs, empty for no fault), `-heal` (-1 to keep the
-split for the whole run).
+`-schedule` (windows as `start-end:ids`, separated by `;`, empty for no fault).
+
+Windows are half-open (`[start, end)`) and must not overlap, since applying one
+replaces the current partition. A two-window run:
+
+```
+quorum-sim -ticks 120 -schedule "10-25:0,1; 60-90:2"
+```
 
 Exit code 1 means a safety or liveness check failed, and the offending term is
 printed. Run the suite over a seed range with `go test ./...`.
@@ -74,6 +81,7 @@ a violation.
 
 ```
 main.go          CLI: flags, run loop, transcript
+faults/          schedule syntax for timed partition windows
 sim/network.go   seeded bus, delay/loss/partition fault injection
 sim/cluster.go   terms, votes, elections, heartbeat handling
 sim/sim_test.go  safety and liveness checks over a seed range
